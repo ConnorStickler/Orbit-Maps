@@ -537,7 +537,7 @@ const Sync={mode:'local',db:null,q:new Set(),tm:0,un:[],
     try{const base='https://www.gstatic.com/firebasejs/10.12.2/';for(const f of['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])await loadScript(base+f);
       firebase.initializeApp(CFG.firebase);const au=firebase.auth();const u0=await new Promise(r=>{const un=au.onAuthStateChanged(u=>{un();r(u)})});try{await au.getRedirectResult()}catch(e){}if(!au.currentUser&&!u0)await au.signInAnonymously();this.db=firebase.firestore();try{await this.db.enablePersistence({synchronizeTabs:true})}catch(e){}
       this.mode='live';setSync(navigator.onLine?'live':'off');const me=S.learners.find(l=>l.id===S.me);
-      if(me&&me.name&&/^d/.test(me.id)&&me.id.length>12)this.putLearner(me);S.maps.filter(m=>m.lid===S.me).forEach(m=>this.put(m));this.listen()}
+      if(me&&me.name&&/^d/.test(me.id)&&me.id.length>12&&!S.lsent){this.putLearner(me);S.lsent=1;save()} /* the learner record is created once; only the trainer may change it afterwards */S.maps.filter(m=>m.lid===S.me).forEach(m=>this.put(m));this.listen()}
     catch(e){setSync('err',e)}},
   listen(){if(this.mode!=='live')return;this.un.forEach(f=>f());this.un=[];const db=this.db;
     const onMaps=snap=>{let ch=false;snap.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites)return;const id=c.doc.id,i=S.maps.findIndex(m=>m.id===id);
