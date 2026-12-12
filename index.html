@@ -37,7 +37,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px -3px var(--shadow)}
 .who{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 .who select{min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--surface);padding:0 10px;font-size:16px;color:var(--ink)}
-.sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sd,#9AA6C8)}.sync.live{--sd:#2E9E6B}.sync.off{--sd:#C8102E}
+.sync{border:0;background:none;cursor:pointer;min-height:44px;padding:0 4px;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sd,#9AA6C8)}.sync.live{--sd:#2E9E6B}.sync.off{--sd:#C8102E}
 .lang button{min-width:44px;justify-content:center;padding:0 10px}
 @media(max-width:900px){.sync{font-size:0;gap:0}}
 @media(max-width:640px){#zT span{display:none}.lang button{min-width:38px;padding:0 8px}.top{gap:6px;padding:8px 8px}.who select{max-width:96px}.who span,.brand b{display:none}.seg button{padding:0 10px}}
@@ -49,7 +49,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
     <button id="zT" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-i="nav.trainer">Trainer</span></button>
   </div>
   <label class="who" id="whoBox"><span data-i="who">Learner</span><select id="who" data-ia="who"></select></label>
-  <span class="sync" id="sync" role="status"></span>
+  <button class="sync" id="sync" type="button" role="status"></button>
   <div class="seg lang" role="group" aria-label="Language"><button id="lEN" aria-pressed="true">EN</button><button id="lFR" aria-pressed="false">FR</button></div>
 </header>
 
@@ -348,7 +348,7 @@ const deep=c=>c.split(',').map(v=>Math.round(v*.8)).join(',');
 function show(v){['home','trainer','mapv'].forEach(id=>$('#'+id).classList.toggle('hide',id!==v));const wb=$('#whoBox');if(wb)wb.classList.toggle('hide',zone!=='learner');$('#zL').setAttribute('aria-pressed',zone==='learner');$('#zT').setAttribute('aria-pressed',zone==='trainer');if(v!=='mapv')closeCard()}
 function mapRow(m,showWho){const r=rootOf(m),n=m.nodes.length-1,c=m.status==='done';const who=showWho?'':'';
   return `<li data-m="${m.id}" tabindex="0"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="#9AA6C8" stroke-dasharray="2.5 3"/><circle cx="22" cy="22" r="8" fill="${c?'#C8102E':'#012169'}"/><circle cx="38" cy="15" r="3.5" fill="#8FA9E8"/></svg><div><div class="mt">${esc(r.t)}</div><div class="mm">${esc(tType(m.type))} · ${t('ideas',{n})} · ${t('updated',{d:fmt(m.upd)})}</div></div><span class="pill ${c?'done':''}">${c?t('completed',{d:fmt(m.done)}):t('inprog')}</span></li>`}
-function renderHome(){const me=S.learners.find(l=>l.id===S.me);$('#hHi').textContent=me?t('home.hi',{n:me.name.split(' ')[0]}):t('home.title');const ms=S.maps.filter(m=>m.lid===S.me);$('#myMaps').innerHTML=ms.length?ms.map(m=>mapRow(m)).join(''):'<li class="empty" style="cursor:default">'+esc(t('nomaps'))+'</li>'}
+function renderHome(){const me=S.learners.find(l=>l.id===S.me);$('#hHi').textContent=me&&me.name&&!/^Unnamed/.test(me.name)?t('home.hi',{n:me.name.split(' ')[0]}):t('home.title');const ms=S.maps.filter(m=>m.lid===S.me);$('#myMaps').innerHTML=ms.length?ms.map(m=>mapRow(m)).join(''):'<li class="empty" style="cursor:default">'+esc(t('nomaps'))+'</li>'}
 let tSel=null;
 function renderTrainer(){if(!tSel&&S.learners[0])tSel=S.learners[0].id;$('#lrnList').innerHTML=S.learners.map(l=>{const ms=S.maps.filter(m=>m.lid===l.id),d=ms.filter(m=>m.status==='done').length,last=ms.map(m=>m.upd).sort().pop();return `<li data-l="${l.id}" tabindex="0" ${l.id===tSel?'aria-current="true"':''}><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="${l.id===tSel?'rgba(1,33,105,.14)':'none'}" stroke="#9AA6C8"/><text x="22" y="27" text-anchor="middle" font-family="Sora, Segoe UI, sans-serif" font-weight="700" font-size="14" fill="currentColor">${esc(l.name.split(' ').map(w=>w[0]).join(''))}</text></svg><div><div class="mt">${esc(l.name)}</div><div class="mm">${t('t.count',{n:ms.length,d})}${last?' · '+t('t.last',{d:fmt(last)}):''}</div></div><button class="b" data-copy="${esc(l.id)}">${esc(t('t.link'))}</button></li>`}).join('');
   const l=S.learners.find(x=>x.id===tSel);if(!l){$('#lrnHead').textContent='';$('#lrnMaps').innerHTML='';return}$('#lrnHead').textContent=t('t.maps',{n:l.name.split(' ')[0]});const ms=S.maps.filter(m=>m.lid===tSel);$('#lrnMaps').innerHTML=ms.length?ms.map(m=>mapRow(m)).join(''):'<li class="empty" style="cursor:default">'+esc(t('nomaps2'))+'</li>'}
@@ -527,8 +527,8 @@ $('#newForm').onsubmit=e=>{e.preventDefault();const t=$('#nTitle').value.trim();
 
 
 /* ---------- live sync (Firebase Firestore): learners write their maps, the trainer zone listens to all of them ---------- */
-let syncState='local';
-function setSync(st){syncState=st;const el=$('#sync');el.className='sync'+(st==='live'?' live':st==='local'?'':' off');el.textContent=t('sync.'+st);el.title=t('sync.'+st)}
+let syncState='local',syncErr='';
+function setSync(st,e){syncState=st;if(e)syncErr=((e.code||e.name||'')+' '+(e.message||'')).trim().slice(0,160);const el=$('#sync');el.className='sync'+(st==='live'?' live':st==='local'?'':' off');el.textContent=t('sync.'+st);el.title=t('sync.'+st)}
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 const toDoc=m=>({owner:firebase.auth().currentUser.uid,lid:m.lid,title:rootOf(m).t,type:m.type,bg:m.bg,scheme:m.scheme||'',sun:m.sun||'',pal:m.pal||[],status:m.status,done:m.done||'',upd:m.upd,nodes:JSON.stringify(m.nodes),ts:firebase.firestore.FieldValue.serverTimestamp()});
 const fromDoc=(id,d)=>{const m={id,lid:d.lid,title:d.title,type:d.type||'topic',bg:d.bg||'auto',status:d.status||'open',done:d.done||'',upd:d.upd||today(),nodes:[]};try{m.nodes=JSON.parse(d.nodes||'[]')}catch(e){}if(d.pal&&d.pal.length){m.pal=d.pal;m.sun=d.sun;m.scheme=d.scheme}return m};
@@ -538,19 +538,20 @@ const Sync={mode:'local',db:null,q:new Set(),tm:0,un:[],
       firebase.initializeApp(CFG.firebase);const au=firebase.auth();const u0=await new Promise(r=>{const un=au.onAuthStateChanged(u=>{un();r(u)})});try{await au.getRedirectResult()}catch(e){}if(!au.currentUser&&!u0)await au.signInAnonymously();this.db=firebase.firestore();try{await this.db.enablePersistence({synchronizeTabs:true})}catch(e){}
       this.mode='live';setSync(navigator.onLine?'live':'off');const me=S.learners.find(l=>l.id===S.me);
       if(me&&me.name&&/^d/.test(me.id)&&me.id.length>12)this.putLearner(me);S.maps.filter(m=>m.lid===S.me).forEach(m=>this.put(m));this.listen()}
-    catch(e){setSync('err')}},
+    catch(e){setSync('err',e)}},
   listen(){if(this.mode!=='live')return;this.un.forEach(f=>f());this.un=[];const db=this.db;
     const onMaps=snap=>{let ch=false;snap.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites)return;const id=c.doc.id,i=S.maps.findIndex(m=>m.id===id);
         if(c.type==='removed'){if(i>=0){S.maps.splice(i,1);ch=true}return}
         if(i>=0&&cur===id&&!ro&&!fromTrainer)return; /* never overwrite the map the learner is editing */
         const m=fromDoc(id,c.doc.data());if(i>=0)S.maps[i]=m;else S.maps.push(m);ch=true});if(ch){save();refresh()}};
     const onL=docs=>{docs.forEach(d=>{const x=d.data()||{},l=S.learners.find(k=>k.id===d.id);if(l){if(x.name)l.name=x.name}else S.learners.push({id:d.id,name:x.name||''})});save();refresh()};
-    const err=()=>setSync('err');
+    const err=e=>setSync('err',e);
     if(zone==='trainer'&&isTrainer()){this.un.push(db.collection('maps').onSnapshot(onMaps,err),db.collection('learners').onSnapshot(q=>onL(q.docs),err))}
     else if(S.me){this.un.push(db.collection('maps').where('owner','==',firebase.auth().currentUser.uid).onSnapshot(onMaps,err),db.collection('learners').doc(S.me).onSnapshot(d=>{if(d.exists)onL([d])},err))}},
   put(m){if(this.mode!=='live'||!m)return;this.q.add(m.id);clearTimeout(this.tm);this.tm=setTimeout(()=>this.flush(),700)},
-  flush(){[...this.q].forEach(id=>{const m=S.maps.find(x=>x.id===id);if(m)this.db.collection('maps').doc(id).set(toDoc(m)).then(()=>{if(syncState!=='off')setSync('live')}).catch(()=>setSync('err'))});this.q.clear()},
-  putLearner(l){if(this.mode==='live')this.db.collection('learners').doc(l.id).set({name:l.name},{merge:true}).catch(()=>setSync('err'))}};
+  flush(){[...this.q].forEach(id=>{const m=S.maps.find(x=>x.id===id);if(m)this.db.collection('maps').doc(id).set(toDoc(m)).then(()=>{if(syncState!=='off')setSync('live')}).catch(e=>setSync('err',e))});this.q.clear()},
+  putLearner(l){if(this.mode==='live')this.db.collection('learners').doc(l.id).set({name:l.name},{merge:true}).catch(e=>setSync('err',e))}};
+$('#sync').addEventListener('click',()=>{toast(t('sync.'+syncState)+(syncErr&&syncState!=='live'?' · '+syncErr:''));clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('on'),7000)});
 addEventListener('online',()=>{if(Sync.mode==='live')setSync('live')});addEventListener('offline',()=>{if(Sync.mode==='live')setSync('off')});
 function refresh(card){const v=['home','trainer','mapv'].find(id=>!$('#'+id).classList.contains('hide'));
   if(v==='home')renderHome();else if(v==='trainer')renderTrainer();else if(v==='mapv'){if(!map()){$('#back').click();return}renderMap();if(card&&cardOpen&&sel)openCard(sel)}}
@@ -560,8 +561,8 @@ function refresh(card){const v=['home','trainer','mapv'].find(id=>!$('#'+id).cla
 function isTrainer(){if(Sync.mode!=='live')return false;const u=firebase.auth().currentUser;return !!u&&!u.isAnonymous&&(u.email||'').toLowerCase()===CFG.trainerEmail.toLowerCase()}
 function openTrainer(){zone='trainer';const lock=LIVE&&!isTrainer();$('#pinBox').classList.toggle('hide',!lock);$('#tBody').classList.toggle('hide',lock);$('#pinErr').textContent='';
   $('#gWho').classList.toggle('hide',!LIVE||lock);if(!lock&&LIVE)$('#gMail').textContent=firebase.auth().currentUser.email;if(!lock){renderTrainer();Sync.listen()}show('trainer')}
-$('#gIn').onclick=async()=>{if(Sync.mode!=='live'){$('#pinErr').textContent=t('g.wait');return}const au=firebase.auth(),pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({login_hint:CFG.trainerEmail});
-  try{await au.signInWithPopup(pv)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){try{await au.signInWithRedirect(pv);return}catch(x){}}if(!(e&&e.code==='auth/popup-closed-by-user'))$('#pinErr').textContent=t('g.fail');return}
+$('#gIn').onclick=async()=>{if(Sync.mode!=='live'){$('#pinErr').textContent=syncState==='err'?t('sync.err')+(syncErr?' ('+syncErr+')':''):t('g.wait');return}const au=firebase.auth(),pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({login_hint:CFG.trainerEmail});
+  try{await au.signInWithPopup(pv)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){try{await au.signInWithRedirect(pv);return}catch(x){}}if(!(e&&e.code==='auth/popup-closed-by-user'))$('#pinErr').textContent=t('g.fail')+(e&&e.code?' ('+e.code+')':'');return}
   if(!isTrainer()){await au.signOut();await au.signInAnonymously();$('#pinErr').textContent=t('g.wrong');return}openTrainer()};
 $('#gOut').onclick=async()=>{const au=firebase.auth();await au.signOut();await au.signInAnonymously();zone='learner';renderHome();show('home');Sync.listen()};
 $('#addL').onsubmit=e=>{e.preventDefault();const name=$('#addLName').value.trim();if(!name)return;const l={id:uid()+uid(),name};S.learners.push(l);save();Sync.putLearner(l);tSel=l.id;$('#addLName').value='';renderTrainer();toast(t('t.added',{n:name}))};
