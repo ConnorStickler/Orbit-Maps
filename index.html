@@ -211,12 +211,17 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .ch{display:flex;align-items:center;gap:10px;padding:16px 10px 6px 20px}
 .cat{font:600 13px var(--hd);color:var(--muted);margin-right:auto;display:flex;align-items:center;gap:8px}
 .cat i{width:10px;height:10px;border-radius:50%;background:rgb(var(--c))}
-.cb{padding:6px 20px 20px;overflow:auto;display:grid;gap:14px;align-content:start}
+.cb{padding:6px 20px 20px;overflow:auto;display:grid;grid-auto-rows:max-content;gap:14px;align-content:start}
 .cb .big{width:100%;max-height:240px;object-fit:contain;border-radius:14px;background:var(--soft)}
 .kinds{display:flex;gap:6px}.kinds button{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700;font-size:14px}
 .kinds button[aria-pressed=true]{border-color:var(--em);color:var(--em);background:var(--surface)}
 .ro-t{font:700 24px/1.2 var(--hd)}.ro-n{white-space:pre-wrap;color:var(--ink)}
 .cf{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.lpv{display:block;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink);background:var(--bg);transition:border-color .2s}.lpv:hover{border-color:var(--em)}
+.lpv .og{display:block;width:100%;height:150px;object-fit:cover;background:var(--soft)}
+.lpv .bd{display:grid;gap:4px;padding:10px 12px 12px}.lpv .st{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.lpv .st img{width:16px;height:16px;border-radius:3px}
+.lpv b{font:600 15px/1.3 var(--hd)}.lpv .ds{font-size:14px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lpv .go{display:flex;align-items:center;gap:6px;margin-top:4px;font-weight:700;font-size:14px;color:var(--em)}.lpv .go svg{width:16px;height:16px}
 .olink{color:var(--em);font-weight:700;text-underline-offset:4px;overflow-wrap:anywhere}
 @media(max-width:640px){.card{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:62%}.card.off{transform:translateY(30px)}}
 </style>
@@ -370,7 +375,7 @@ function nodeHTML(m,n){const c=col(m,n),d=deep(c),s=n.id===sel?' sel':'';
   if(n.p===null)return `<div class="nd root${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px"><div class="sun">${n.img?`<img src="${esc(n.img)}" alt="">`:esc(n.t)}</div>${n.img?`<span class="lab">${esc(n.t)}</span>`:''}</div>`;
   const dp=depth(m,n);
   if(dp===1)return `<div class="nd br${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;--c:${c};--d:${d}"><span class="moonr"></span><div class="disc">${kidsOf(m,n.id).length}</div><span class="lab">${esc(n.t)}</span></div>`;
-  const lead=n.k==='image'&&n.img?`<img class="th" src="${esc(n.img)}" alt="">`:n.k==='link'?`<span class="lk">${ic('link')}</span>`:n.k==='image'?`<span class="lk"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span>`:'<span class="dot"></span>';
+  const lead=n.k==='image'&&n.img?`<img class="th" src="${esc(n.img)}" alt="">`:n.k==='link'?(n.pv&&n.pv.img?`<img class="th" src="${esc(n.pv.img)}" alt="" onerror="this.remove()">`:`<span class="lk">${ic('link')}</span>`):n.k==='image'?`<span class="lk"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span>`:'<span class="dot"></span>';
   return `<div class="nd lf${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;--c:${c};--d:${d}"><span class="lab${n.n?' hasnote':''}">${lead}<span>${esc(n.t)}</span></span></div>`}
 function renderNodes(){const m=map();$('#nodes').innerHTML=m.nodes.map(n=>nodeHTML(m,n)).join('')}
 function renderLinks(){const m=map(),r=rootOf(m);let far=0;m.nodes.forEach(n=>{far=Math.max(far,Math.hypot(n.x-r.x,n.y-r.y))});
@@ -430,24 +435,36 @@ document.addEventListener('keydown',e=>{if($('#mapv').classList.contains('hide')
 let cardOpen=false;
 function readImg(file,cb){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.82))};im.onerror=()=>toast(t('noimg'));im.src=fr.result};fr.readAsDataURL(file)}
 const okUrl=u=>/^https?:\/\//i.test(u||'');
+/* link bubbles: accept "lasinglarie.fr" as well as full addresses, and fall back to the label when no address was typed */
+const normUrl=u=>{u=(u||'').trim();if(!u)return'';if(okUrl(u))return u;return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u)?'https://'+u:u};
+const linkOf=n=>{const u=normUrl(n.u);return okUrl(u)?u:(okUrl(normUrl(n.t))?normUrl(n.t):'')};
+const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
+const favOf=u=>'https://www.google.com/s2/favicons?domain='+encodeURIComponent(hostOf(u))+'&sz=64';
+const pvBusy=new Set();
+/* website preview via microlink (free, no key, CORS-enabled); stored on the idea so the trainer and flashcards reuse it */
+function fetchPreview(n,persist,done){const u=linkOf(n);if(!u||pvBusy.has(n.id)||(n.pv&&n.pv.u===u))return;pvBusy.add(n.id);
+  fetch('https://api.microlink.io/?url='+encodeURIComponent(u)).then(r=>r.json()).then(j=>{if(!j||j.status!=='success')return;const d=j.data||{},img=d.image&&d.image.url,logo=d.logo&&d.logo.url;
+    n.pv={u,t:String(d.title||'').slice(0,160),d:String(d.description||'').slice(0,300),img:okUrl(img)?img:'',logo:okUrl(logo)?logo:'',site:String(d.publisher||'').slice(0,60)};if(persist)touch();if(done)done()}).catch(()=>{}).finally(()=>pvBusy.delete(n.id))}
+function previewHTML(n){const u=linkOf(n);if(!u)return'';const p=n.pv&&n.pv.u===u?n.pv:null,host=hostOf(u);
+  return `<a class="lpv" href="${esc(u)}" target="_blank" rel="noopener">${p&&p.img?`<img class="og" src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="bd"><span class="st"><img src="${esc(p&&p.logo||favOf(u))}" alt="" onerror="this.remove()">${esc(p&&p.site||host)}</span><b>${esc(p&&p.t||host)}</b>${p&&p.d?`<span class="ds">${esc(p.d)}</span>`:''}<span class="go">${esc(t('c.open'))} ${ic('ext')}</span></span></a>`}
 function openCard(id,focus){const m=map(),n=byId(id);if(!n)return;cardOpen=true;const card=$('#card'),c=col(m,n),b=branchOf(m,n),isRoot=n.p===null,dp=depth(m,n);
   card.style.setProperty('--c',c);const catName=isRoot?tType(m.type):b?b.t:'';
   let h=`<div class="ch"><span class="cat"><i></i>${esc(isRoot?catName+' · '+t('centre'):dp===1?t('branch'):catName)}</span><button class="b ic q" id="cX" aria-label="${esc(t('c.close'))}">${ic('x')}</button></div><div class="cb">`;
   if(n.img)h+=`<img class="big" src="${esc(n.img)}" alt="${esc(n.t)}">`;
-  if(ro){h+=`<div class="ro-t">${esc(n.t)}</div>`;if(n.n)h+=`<div class="ro-n">${esc(n.n)}</div>`;if(n.k==='link'&&okUrl(n.u))h+=`<a class="olink" href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.u)}</a>`;if(!n.n&&!n.u&&!n.img)h+='<div class="mm" style="color:var(--muted)">'+esc(t('c.nonote'))+'</div>'}
+  if(ro){h+=`<div class="ro-t">${esc(n.t)}</div>`;if(n.n)h+=`<div class="ro-n">${esc(n.n)}</div>`;if(n.k==='link')h+=previewHTML(n);if(!n.n&&!linkOf(n)&&!n.img)h+='<div class="mm" style="color:var(--muted)">'+esc(t('c.nonote'))+'</div>'}
   else{h+=`<label class="fl">${esc(isRoot?t('c.topic'):t('c.word'))}<input type="text" id="cT" value="${esc(n.t)}" maxlength="80"></label>`;
     if(!isRoot&&dp>1)h+=`<div class="kinds" role="group" aria-label="${esc(t('c.kind'))}">${['text','image','link'].map(k=>`<button data-k="${k}" aria-pressed="${n.k===k}">${esc(t('k.'+k))}</button>`).join('')}</div>`;
     if(n.k==='image'||isRoot&&(m.type==='photo'||m.type==='image'))h+=`<label class="fl">${esc(n.img?t('c.rep'):t('c.add'))}<input type="file" id="cI" accept="image/*"></label>`;
-    if(n.k==='link')h+=`<label class="fl">${esc(t('c.url'))}<input type="url" id="cU" value="${esc(n.u)}" placeholder="https://"></label>`+(okUrl(n.u)?`<a class="olink" href="${esc(n.u)}" target="_blank" rel="noopener">${esc(t('c.open'))}</a>`:'');
+    if(n.k==='link')h+=`<label class="fl">${esc(t('c.url'))}<input type="url" id="cU" value="${esc(n.u)}" placeholder="lasinglarie.fr" inputmode="url" autocapitalize="off"></label>`+previewHTML(n);
     h+=`<label class="fl">${esc(t('c.note'))}<textarea id="cN" placeholder="${esc(t('c.noteph'))}">${esc(n.n)}</textarea></label>`}
   h+='</div>';
   if(!ro)h+=`<div class="cf"><button class="b p" id="cAdd">${ic('plus')}${esc(isRoot?t('c.addbr'):t('c.addsub'))}</button>${isRoot?'':`<button class="b" id="cDel">${ic('trash')}${esc(t('s.del'))}</button>`}</div>`;
-  card.innerHTML=h;card.classList.remove('off');document.body.classList.add('carded');
+  card.innerHTML=h;card.classList.remove('off');if(n.k==='link'&&linkOf(n)&&!(n.pv&&n.pv.u===linkOf(n)))fetchPreview(n,!ro,()=>{renderNodes();renderLinks();if(cardOpen&&sel===id)openCard(id)});document.body.classList.add('carded');
   $('#cX').onclick=closeCard;
   if(!ro){const upd=()=>{renderNodes();renderLinks();touch()};let pushed=false;const once=()=>{if(!pushed){pushUndo();pushed=true}};
     $('#cT').oninput=e=>{once();n.t=e.target.value||'Untitled';if(isRoot)$('#mTitle').textContent=n.t;upd()};
     $('#cN').oninput=e=>{once();n.n=e.target.value;upd()};
-    const u=$('#cU');if(u)u.onchange=e=>{once();n.u=e.target.value.trim();upd();openCard(id)};
+    const u=$('#cU');if(u)u.onchange=e=>{once();n.u=normUrl(e.target.value);upd();openCard(id)};
     const f=$('#cI');if(f)f.onchange=e=>{const file=e.target.files[0];if(!file)return;readImg(file,d=>{pushUndo();n.img=d;upd();openCard(id)})};
     card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{pushUndo();n.k=b.dataset.k;upd();openCard(id)});
     $('#cAdd').onclick=()=>{sel=id;addChild('text')};const d=$('#cDel');if(d)d.onclick=()=>del(id);
@@ -479,7 +496,7 @@ $('#bgBtn').onclick=()=>{const p=$('#bgPop'),open=p.classList.toggle('hide');$('
 stage.addEventListener('pointerdown',()=>{$('#bgPop').classList.add('hide');$('#bgBtn').setAttribute('aria-expanded',false)},true);
 
 /* completion, flashcards, pdf */
-function cards(m){const out=[];const walk=id=>kidsOf(m,id).forEach(n=>{if(depth(m,n)>1){const b=branchOf(m,n),p=m.nodes.find(k=>k.id===n.p);out.push({w:n.t,n:n.n,img:n.img,u:n.u,cat:b.t,path:p.id===b.id?b.t:b.t+' › '+p.t,c:col(m,n)})}walk(n.id)});walk(rootOf(m).id);return out}
+function cards(m){const out=[];const walk=id=>kidsOf(m,id).forEach(n=>{if(depth(m,n)>1){const b=branchOf(m,n),p=m.nodes.find(k=>k.id===n.p);out.push({w:n.t,n:n.n,img:n.img||(n.pv&&n.pv.img)||'',u:linkOf(n),cat:b.t,path:p.id===b.id?b.t:b.t+' › '+p.t,c:col(m,n)})}walk(n.id)});walk(rootOf(m).id);return out}
 let deck=[],di=0;
 function openDeck(m,justDone){deck=cards(m);di=0;if(!deck.length)return toast(t('fewcards'));$('#fcT').textContent=rootOf(m).t;$('#fcM').textContent=(justDone?t('fc.justdone'):'')+t('fc.meta',{n:deck.length});$('#fc').classList.remove('hide');drawCard();$('#fcard').focus()}
 function drawCard(){const c=deck[di],fc=$('#fcard');fc.classList.remove('flip');fc.style.setProperty('--c',c.c);$('#fFr').style.setProperty('--c',c.c);$('#fBk').style.setProperty('--c',c.c);
@@ -506,7 +523,7 @@ async function makePdf(m){toast(t('pdf.prep'));try{await loadPdf()}catch(e){retu
       const tx=x+(iw?iw+4:0);if(iw){try{d.addImage(n.img,'JPEG',x,y-4,iw,ih)}catch(e){}}
       d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(30,37,34);d.text(tl,tx,y);let yy=y+tl.length*5.2;
       if(nl.length){d.setFont('helvetica','normal');d.setFontSize(10.5);d.setTextColor(70,80,76);d.text(nl,tx,yy-1);yy+=nl.length*4.8}
-      if(n.k==='link'&&okUrl(n.u)){d.setFontSize(9.5);d.setTextColor(1,33,105);d.textWithLink(n.u.length>80?n.u.slice(0,80)+'...':n.u,tx,yy,{url:n.u});yy+=5}
+      {const lu=n.k==='link'?linkOf(n):'';if(lu){d.setFontSize(9.5);d.setTextColor(1,33,105);d.textWithLink((n.pv&&n.pv.t?clean(n.pv.t).slice(0,60)+' - ':'')+(lu.length>70?lu.slice(0,70)+'...':lu),tx,yy,{url:lu});yy+=5}}
       y=Math.max(yy,y+ih)+3;await walk(n.id,lv+1)}};
     await walk(b.id,0);y+=6}
   const pages=d.getNumberOfPages();for(let i=1;i<=pages;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(120,130,126);d.text(`Orbit Maps - ${clean(r.t)} - page ${i} of ${pages}`,M,290)}
