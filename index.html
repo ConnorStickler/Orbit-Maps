@@ -134,6 +134,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 @keyframes rot{to{transform:rotate(360deg)}}
 .br .lab{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);white-space:nowrap;font-family:var(--hd);font-weight:600}
 .lf .lab{display:flex;align-items:center;gap:8px;text-align:start;white-space:normal;width:max-content;max-width:210px}
+.im{width:180px;transition:width .45s cubic-bezier(.2,.8,.2,1)}.im.big{width:min(var(--nw,640px),900px);z-index:3}
+.im img{display:block;width:100%;height:auto;border-radius:16px;border:3px solid rgb(var(--c));box-shadow:0 14px 30px -16px var(--shadow);pointer-events:none;-webkit-user-drag:none;background:var(--soft)}
+.im .lab{width:max-content;max-width:100%;margin:8px auto 0}
+.nd.im.sel img{box-shadow:0 0 0 4px rgba(var(--c),.3),0 14px 30px -16px var(--shadow)}
 .lf .dot{width:10px;height:10px;border-radius:50%;background:rgb(var(--c));flex:none}
 .lf .th{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;margin-left:-6px;border:2px solid rgb(var(--c))}
 .lf .lk{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:rgb(var(--d));color:#fff;margin-left:-4px}
@@ -349,7 +353,7 @@ if(LIVE&&S.maps.some(m=>['c1','j1','s1'].includes(m.lid)))S={learners:[],maps:[]
 {const h=(location.hash.match(/^#l-([a-z0-9]{4,40})$/i)||[])[1]||new URLSearchParams(location.search).get('learner');if(h){S.me=h;if(!S.learners.find(l=>l.id===h))S.learners.push({id:h,name:''})}}
 if(LIVE&&!S.me){S.me='d'+uid()+uid();S.learners.push({id:S.me,name:'Unnamed learner'})}
 try{localStorage.setItem('orbitmaps-v1',JSON.stringify(S))}catch(e){}
-let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('orbitmaps-v1',JSON.stringify(S))}catch(e){toast(t('nosave'))}},250)};
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('orbitmaps-v1',JSON.stringify(S))}catch(e){try{localStorage.setItem('orbitmaps-v1',JSON.stringify(S,(k,v)=>k==='img'&&LIVE&&typeof v==='string'&&v.length>4000?undefined:k==='iu'&&LIVE?undefined:v))}catch(x){toast(t('nosave'))}}},250)};
 let DL=null;try{window.claude&&window.claude.use('downloads').then(d=>DL=d).catch(()=>{})}catch(e){}
 
 const toast=(t)=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)};
@@ -390,9 +394,10 @@ function nodeHTML(m,n){const c=col(m,n),d=deep(c),s=n.id===sel?' sel':'';
   if(n.p===null)return `<div class="nd root${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px"><div class="sun">${n.img?`<img src="${esc(n.img)}" alt="">`:esc(n.t)}</div>${n.img?`<span class="lab">${esc(n.t)}</span>`:''}</div>`;
   const dp=depth(m,n);
   if(dp===1)return `<div class="nd br${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;--c:${c};--d:${d}"><span class="moonr"></span><div class="disc">${kidsOf(m,n.id).length}</div><span class="lab">${esc(n.t)}</span></div>`;
+  if(n.k==='image'&&n.img)return `<div class="nd im${s}${big.has(n.id)?' big':''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;--c:${c};--d:${d}"><img src="${esc(n.img)}" alt="${esc(n.t)}" draggable="false"><span class="lab${n.n?' hasnote':''}">${esc(n.t)}</span></div>`;
   const lead=n.k==='image'&&n.img?`<img class="th" src="${esc(n.img)}" alt="">`:n.k==='link'?(n.pv&&n.pv.img?`<img class="th" src="${esc(n.pv.img)}" alt="" onerror="this.remove()">`:`<span class="lk">${ic('link')}</span>`):n.k==='image'?`<span class="lk"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span>`:'<span class="dot"></span>';
   return `<div class="nd lf${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;--c:${c};--d:${d}"><span class="lab${n.n?' hasnote':''}">${lead}<span>${esc(n.t)}</span></span></div>`}
-function renderNodes(){const m=map();$('#nodes').innerHTML=m.nodes.map(n=>nodeHTML(m,n)).join('')}
+function renderNodes(){const m=map();$('#nodes').innerHTML=m.nodes.map(n=>nodeHTML(m,n)).join('');document.querySelectorAll('.nd.im img').forEach(i=>{const f=()=>i.parentNode.style.setProperty('--nw',i.naturalWidth+'px');if(i.complete)f();else i.onload=f})}
 function renderLinks(){const m=map(),r=rootOf(m);let far=0;m.nodes.forEach(n=>{far=Math.max(far,Math.hypot(n.x-r.x,n.y-r.y))});
   const br=kidsOf(m,r.id),r1=br.length?br.reduce((s,b)=>s+Math.hypot(b.x-r.x,b.y-r.y),0)/br.length:290;
   let h=`<circle cx="${r.x}" cy="${r.y}" r="${r1.toFixed(1)}" fill="none" stroke="var(--ring)" stroke-width="1.2" stroke-dasharray="3 6"/>`;
@@ -409,7 +414,7 @@ const touch=()=>{const m=map();m.upd=today();save();Sync.put(m)};
 const pushUndo=()=>{undoStack.push(JSON.stringify(map().nodes));if(undoStack.length>60)undoStack.shift()};
 
 /* pointer: pan, pinch, drag nodes with their sub-ideas */
-const P=new Map();let drag=null,pan=null,pinch=null;
+const P=new Map();let drag=null,pan=null,pinch=null;const big=new Set();
 const rel=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 function subtree(m,id){const out=[id];for(let i=0;i<out.length;i++)m.nodes.forEach(n=>{if(n.p===out[i])out.push(n.id)});return out}
 stage.addEventListener('pointerdown',e=>{if(e.button>0)return;stage.setPointerCapture(e.pointerId);P.set(e.pointerId,rel(e));
@@ -424,7 +429,7 @@ stage.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.p
   if(pan){const dx=p.x-pan.sx,dy=p.y-pan.sy;if(Math.hypot(dx,dy)>4)pan.moved=true;V.x=pan.vx+dx;V.y=pan.vy+dy;applyView()}});
 function endP(e){if(!P.has(e.pointerId))return;P.delete(e.pointerId);stage.classList.remove('grab');
   if(pinch){if(P.size<2)pinch=null;drag=pan=null;return}
-  if(drag){if(!drag.moved){const tn=byId(drag.id);if(peekable(tn)){select(drag.id);openPeek(drag.id)}else if(sel===drag.id)openCard(drag.id);else select(drag.id)}else if(!ro)touch();drag=null;pan=null;return}
+  if(drag){if(!drag.moved){const tn=byId(drag.id);if(tn&&tn.p!==null&&tn.k==='image'&&tn.img){if(big.has(tn.id))big.delete(tn.id);else big.add(tn.id);sel=tn.id;renderNodes();renderLinks();renderSel()}else if(peekable(tn)){select(drag.id);openPeek(drag.id)}else if(sel===drag.id)openCard(drag.id);else select(drag.id)}else if(!ro)touch();drag=null;pan=null;return}
   if(pan){if(!pan.moved)select(null);pan=null}}
 stage.addEventListener('pointerup',endP);stage.addEventListener('pointercancel',endP);
 stage.addEventListener('dblclick',e=>{const nd=e.target.closest('.nd');if(nd&&!peekable(byId(nd.dataset.id)))openCard(nd.dataset.id)});
@@ -448,7 +453,7 @@ document.addEventListener('keydown',e=>{if($('#mapv').classList.contains('hide')
 
 /* card: every idea opens as a card */
 let cardOpen=false;
-function readImg(file,cb){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.82))};im.onerror=()=>toast(t('noimg'));im.src=fr.result};fr.readAsDataURL(file)}
+function readImg(file,cb){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{/* up to 2048 px, stepped down only if the file would pass ~900 KB (each picture is its own Firestore document) */let side=2048,q=.88,out='';const c=document.createElement('canvas');for(let i=0;i<8;i++){const s=Math.min(1,side/Math.max(im.width,im.height));c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<900000)break;if(q>.7)q-=.08;else side=Math.round(side*.82)}cb(out)};im.onerror=()=>toast(t('noimg'));im.src=fr.result};fr.readAsDataURL(file)}
 const okUrl=u=>/^https?:\/\//i.test(u||'');
 /* link bubbles: accept "lasinglarie.fr" as well as full addresses, and fall back to the label when no address was typed */
 const normUrl=u=>{u=(u||'').trim();if(!u)return'';if(okUrl(u))return u;return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u)?'https://'+u:u};
@@ -480,7 +485,7 @@ function openCard(id,focus){const m=map(),n=byId(id);if(!n)return;cardOpen=true;
     $('#cT').oninput=e=>{once();n.t=e.target.value||'Untitled';if(isRoot)$('#mTitle').textContent=n.t;upd()};
     $('#cN').oninput=e=>{once();n.n=e.target.value;upd()};
     const u=$('#cU');if(u)u.onchange=e=>{once();n.u=normUrl(e.target.value);upd();openCard(id)};
-    const f=$('#cI');if(f)f.onchange=e=>{const file=e.target.files[0];if(!file)return;readImg(file,d=>{pushUndo();n.img=d;upd();openCard(id)})};
+    const f=$('#cI');if(f)f.onchange=e=>{const file=e.target.files[0];if(!file)return;readImg(file,d=>{pushUndo();n.img=d;n.iid=uid()+uid();n.iu=0;big.add(id);upd();openCard(id)})};
     card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{pushUndo();n.k=b.dataset.k;upd();openCard(id)});
     $('#cAdd').onclick=()=>{sel=id;addChild('text')};const d=$('#cDel');if(d)d.onclick=()=>del(id);
     if(focus){const t=$('#cT');t.focus();t.select()}}
@@ -488,7 +493,7 @@ function openCard(id,focus){const m=map(),n=byId(id);if(!n)return;cardOpen=true;
 function closeCard(){document.body.classList.remove('carded');cardOpen=false;$('#card').classList.add('off')}
 
 /* quick view: one tap on a link or picture bubble opens it large */
-const peekable=n=>n&&n.p!==null&&(n.k==='link'||(n.k==='image'&&n.img));
+const peekable=n=>n&&n.p!==null&&n.k==='link';
 let peekId=null;
 function openPeek(id){const m=map(),n=byId(id);if(!peekable(n))return;peekId=id;closeCard();const c=col(m,n),b=branchOf(m,n),pk=$('#pk');pk.style.setProperty('--c',c);
   let h=`<button class="b ic x" id="pkX" aria-label="${esc(t('pk.close'))}">${ic('x')}</button>`;
@@ -572,7 +577,7 @@ $('#newCancel').onclick=()=>{$('#newForm').classList.add('hide');$('#newBtn').cl
 nType.onchange=()=>$('#nImgBox').classList.toggle('hide',!['photo','image'].includes(nType.value));
 $('#nImg').onchange=e=>{const f=e.target.files[0];if(f)readImg(f,d=>nImg=d)};
 $('#newForm').onsubmit=e=>{e.preventDefault();const t=$('#nTitle').value.trim();if(!t)return;const type=nType.value;const tree={t,kids:$('#nStart').checked?TYPES[type][1].map(b=>({t:b})):[]};
-  const m={id:uid(),lid:S.me,title:t,type,bg:nBg,scheme:nScheme,sun:PRESETS[nScheme].sun,pal:[...PRESETS[nScheme].pal],status:'open',done:'',upd:today(),nodes:build(tree)};if(nImg&&['photo','image'].includes(type))rootOf(m).img=nImg;S.maps.unshift(m);save();Sync.put(m);
+  const m={id:uid(),lid:S.me,title:t,type,bg:nBg,scheme:nScheme,sun:PRESETS[nScheme].sun,pal:[...PRESETS[nScheme].pal],status:'open',done:'',upd:today(),nodes:build(tree)};if(nImg&&['photo','image'].includes(type)){const r=rootOf(m);r.img=nImg;r.iid=uid()+uid();r.iu=0}S.maps.unshift(m);save();Sync.put(m);
   $('#newForm').reset();nImg='';$('#newCancel').click();openMap(m.id);select(rootOf(m).id);toast(t('tip'))};
 
 
@@ -580,26 +585,28 @@ $('#newForm').onsubmit=e=>{e.preventDefault();const t=$('#nTitle').value.trim();
 let syncState='local',syncErr='';
 function setSync(st,e){syncState=st;if(e)syncErr=((e.code||e.name||'')+' '+(e.message||'')).trim().slice(0,160);const el=$('#sync');el.className='sync'+(st==='live'?' live':st==='local'?'':' off');el.textContent=t('sync.'+st);el.title=t('sync.'+st)}
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-const toDoc=m=>({owner:firebase.auth().currentUser.uid,lid:m.lid,title:rootOf(m).t,type:m.type,bg:m.bg,scheme:m.scheme||'',sun:m.sun||'',pal:m.pal||[],status:m.status,done:m.done||'',upd:m.upd,nodes:JSON.stringify(m.nodes),ts:firebase.firestore.FieldValue.serverTimestamp()});
+const toDoc=m=>({owner:firebase.auth().currentUser.uid,lid:m.lid,title:rootOf(m).t,type:m.type,bg:m.bg,scheme:m.scheme||'',sun:m.sun||'',pal:m.pal||[],status:m.status,done:m.done||'',upd:m.upd,nodes:JSON.stringify(m.nodes.map(n=>{const c=Object.assign({},n);delete c.img;delete c.iu;return c})),ts:firebase.firestore.FieldValue.serverTimestamp()});
 const fromDoc=(id,d)=>{const m={id,lid:d.lid,title:d.title,type:d.type||'topic',bg:d.bg||'auto',status:d.status||'open',done:d.done||'',upd:d.upd||today(),nodes:[]};try{m.nodes=JSON.parse(d.nodes||'[]')}catch(e){}if(d.pal&&d.pal.length){m.pal=d.pal;m.sun=d.sun;m.scheme=d.scheme}return m};
 const Sync={mode:'local',db:null,q:new Set(),tm:0,un:[],
   async init(){if(!LIVE){setSync('local');return}
     try{const base='https://www.gstatic.com/firebasejs/10.12.2/';for(const f of['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])await loadScript(base+f);
       firebase.initializeApp(CFG.firebase);const au=firebase.auth();const u0=await new Promise(r=>{const un=au.onAuthStateChanged(u=>{un();r(u)})});try{await au.getRedirectResult()}catch(e){}if(!au.currentUser&&!u0)await au.signInAnonymously();this.db=firebase.firestore();try{await this.db.enablePersistence({synchronizeTabs:true})}catch(e){}
       this.mode='live';setSync(navigator.onLine?'live':'off');const me=S.learners.find(l=>l.id===S.me);
-      if(me&&me.name&&/^d/.test(me.id)&&me.id.length>12&&!S.lsent){this.putLearner(me);S.lsent=1;save()} /* the learner record is created once; only the trainer may change it afterwards */S.maps.filter(m=>m.lid===S.me).forEach(m=>this.put(m));this.listen()}
+      if(me&&me.name&&/^d/.test(me.id)&&me.id.length>12&&!S.lsent){this.putLearner(me);S.lsent=1;save()} /* the learner record is created once; only the trainer may change it afterwards */S.maps.filter(m=>m.lid===S.me).forEach(m=>this.put(m));this.listen();this.getImages()}
     catch(e){setSync('err',e)}},
   listen(){if(this.mode!=='live')return;this.un.forEach(f=>f());this.un=[];const db=this.db;
     const onMaps=snap=>{let ch=false;snap.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites)return;const id=c.doc.id,i=S.maps.findIndex(m=>m.id===id);
         if(c.type==='removed'){if(i>=0){S.maps.splice(i,1);ch=true}return}
         if(i>=0&&cur===id&&!ro&&!fromTrainer)return; /* never overwrite the map the learner is editing */
-        const m=fromDoc(id,c.doc.data());if(i>=0)S.maps[i]=m;else S.maps.push(m);ch=true});if(ch){save();refresh()}};
+        const m=fromDoc(id,c.doc.data()),old=i>=0?S.maps[i]:null;if(old)m.nodes.forEach(n=>{const o=n.iid&&old.nodes.find(k=>k.iid===n.iid);if(o&&o.img){n.img=o.img;n.iu=o.iu}});if(i>=0)S.maps[i]=m;else S.maps.push(m);ch=true});if(ch){save();refresh();Sync.getImages()}};
     const onL=docs=>{docs.forEach(d=>{const x=d.data()||{},l=S.learners.find(k=>k.id===d.id);if(l){if(x.name)l.name=x.name}else S.learners.push({id:d.id,name:x.name||''})});save();refresh()};
     const err=e=>setSync('err',e);
     if(zone==='trainer'&&isTrainer()){this.un.push(db.collection('maps').onSnapshot(onMaps,err),db.collection('learners').onSnapshot(q=>onL(q.docs),err))}
     else if(S.me){this.un.push(db.collection('maps').where('owner','==',firebase.auth().currentUser.uid).onSnapshot(onMaps,err),db.collection('learners').doc(S.me).onSnapshot(d=>{if(d.exists)onL([d])},err))}},
+  putImages(m){const uid0=firebase.auth().currentUser.uid;m.nodes.forEach(n=>{if(n.img&&!n.iid){n.iid=uid()+uid();n.iu=0}if(n.img&&n.iid&&!n.iu&&!pvBusy.has('i'+n.iid)){pvBusy.add('i'+n.iid);this.db.collection('images').doc(n.iid).set({owner:uid0,data:n.img}).then(()=>{n.iu=1;save()}).catch(e=>setSync('err',e)).finally(()=>pvBusy.delete('i'+n.iid))}})},
+  getImages(){if(this.mode!=='live')return;S.maps.forEach(m=>m.nodes.forEach(n=>{if(n.iid&&!n.img&&!pvBusy.has('g'+n.iid)){pvBusy.add('g'+n.iid);this.db.collection('images').doc(n.iid).get().then(d=>{const x=d.exists&&d.data();if(x&&typeof x.data==='string'&&x.data.startsWith('data:image/')){n.img=x.data;n.iu=1;save();refresh()}}).catch(()=>{}).finally(()=>pvBusy.delete('g'+n.iid))}}))},
   put(m){if(this.mode!=='live'||!m)return;this.q.add(m.id);clearTimeout(this.tm);this.tm=setTimeout(()=>this.flush(),700)},
-  flush(){[...this.q].forEach(id=>{const m=S.maps.find(x=>x.id===id);if(m)this.db.collection('maps').doc(id).set(toDoc(m)).then(()=>{if(syncState!=='off')setSync('live')}).catch(e=>setSync('err',e))});this.q.clear()},
+  flush(){[...this.q].forEach(id=>{const m=S.maps.find(x=>x.id===id);if(m)this.putImages(m);if(m)this.db.collection('maps').doc(id).set(toDoc(m)).then(()=>{if(syncState!=='off')setSync('live')}).catch(e=>setSync('err',e))});this.q.clear()},
   removeLearner(id,mapIds){if(this.mode!=='live')return;const db=this.db;db.collection('learners').doc(id).delete().catch(e=>setSync('err',e));mapIds.forEach(m=>db.collection('maps').doc(m).delete().catch(e=>setSync('err',e)));db.collection('maps').where('lid','==',id).get().then(q=>q.forEach(d=>d.ref.delete())).catch(()=>{})},
   putLearner(l){if(this.mode==='live')this.db.collection('learners').doc(l.id).set({name:l.name},{merge:true}).catch(e=>setSync('err',e))}};
 $('#sync').addEventListener('click',()=>{toast(t('sync.'+syncState)+(syncErr&&syncState!=='live'?' · '+syncErr:''));clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('on'),7000)});
