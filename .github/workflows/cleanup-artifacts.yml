@@ -1,0 +1,29 @@
+name: Clean up old artifacts
+
+# Runs once when this file is merged, and any time from the Actions tab.
+# Deletes build artifacts from earlier commits; your builds stay in Releases.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-artifacts.yml']
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete artifacts from earlier commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          KEEP_SHA: ${{ github.sha }}
+        run: |
+          n=0
+          for id in $(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+              --jq ".artifacts[] | select(.workflow_run.head_sha != \"$KEEP_SHA\") | .id"); do
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id" && n=$((n+1))
+          done
+          echo "Deleted $n old artifacts." | tee -a "$GITHUB_STEP_SUMMARY"

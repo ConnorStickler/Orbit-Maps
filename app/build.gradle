@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.nonnorounet.orbitmaps'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.nonnorounet.orbitmaps'
+        minSdk 26
+        targetSdk 35
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName "1.0." + (System.getenv('VERSION_CODE') ?: '1')
+    }
+
+    // Signing: GitHub Actions secrets when they exist (KEYSTORE_FILE etc.), otherwise the keystore kept in the repo.
+    def envKeystore = System.getenv('KEYSTORE_FILE')
+    signingConfigs {
+        release {
+            storeFile envKeystore ? file(envKeystore) : file('orbitmaps.keystore')
+            storePassword System.getenv('KEYSTORE_PASSWORD') ?: 'orbitmaps'
+            keyAlias System.getenv('KEY_ALIAS') ?: 'orbitmaps'
+            keyPassword System.getenv('KEY_PASSWORD') ?: 'orbitmaps'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all { testLogging { events 'failed'; exceptionFormat 'full'; showStackTraces true } }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}
