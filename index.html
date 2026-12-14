@@ -390,8 +390,8 @@ function openMap(id,readonly){cur=id;fromTrainer=zone==='trainer';const m=map();
 function renderMap(){const m=map(),r=rootOf(m),done=m.status==='done';
   $('#mTitle').textContent=r.t;const ln=S.learners.find(l=>l.id===m.lid);$('#mMeta').textContent=tType(m.type)+(fromTrainer&&ln?' · '+ln.name:'')+' · '+t('ideas',{n:m.nodes.length-1});
   stage.style.setProperty('--cbg',m.bg==='auto'?'var(--bg)':m.bg);{const sn=sunOf(m);stage.style.setProperty('--sun',sn);stage.style.setProperty('--sunl',lift(sn,.14));stage.style.setProperty('--sund',shade(sn,.72));stage.style.setProperty('--acc',palOf(m)[1])}mv.style.setProperty('--ring',darkBg(m)?'rgba(200,212,240,.22)':'rgba(1,33,105,.22)');
-  $('#doneBtn').classList.toggle('hide',done||fromTrainer);['#fcBtn','#pdfBtn'].forEach(s=>$(s).classList.toggle('hide',!done));$('#reopen').classList.toggle('hide',!done||fromTrainer);$('#undo').classList.toggle('hide',ro);$('#bgBtn').classList.toggle('hide',fromTrainer);
-  const band=$('#doneBand');band.classList.toggle('hide',!done&&!fromTrainer);band.textContent=done?t('band.done',{d:fmt(m.done)}):t('band.ro');
+  $('#doneBtn').classList.toggle('hide',done);['#fcBtn','#pdfBtn'].forEach(s=>$(s).classList.toggle('hide',!done));$('#reopen').classList.toggle('hide',!done);$('#undo').classList.toggle('hide',ro);$('#bgBtn').classList.toggle('hide',false);
+  const band=$('#doneBand');band.classList.toggle('hide',!done);band.textContent=done?t('band.done',{d:fmt(m.done)}):t('band.ro');
   $('#hint').classList.toggle('hide',ro);
   renderNodes();renderLinks();renderSel()}
 function nodeHTML(m,n){const c=col(m,n),d=deep(c),s=n.id===sel?' sel':'';
@@ -603,25 +603,28 @@ $('#newForm').onsubmit=e=>{e.preventDefault();const t=$('#nTitle').value.trim();
 let syncState='local',syncErr='';
 function setSync(st,e){syncState=st;if(e)syncErr=((e.code||e.name||'')+' '+(e.message||'')).trim().slice(0,160);const el=$('#sync');el.className='sync'+(st==='live'?' live':st==='local'?'':' off');el.textContent=t('sync.'+st);el.title=t('sync.'+st)}
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-const toDoc=m=>({owner:firebase.auth().currentUser.uid,lid:m.lid,title:rootOf(m).t,type:m.type,bg:m.bg,scheme:m.scheme||'',sun:m.sun||'',pal:m.pal||[],status:m.status,done:m.done||'',upd:m.upd,nodes:JSON.stringify(m.nodes.map(n=>{const c=Object.assign({},n);delete c.img;delete c.iu;return c})),ts:firebase.firestore.FieldValue.serverTimestamp()});
+const toDoc=m=>({owner:firebase.auth().currentUser.uid,lid:m.lid,title:rootOf(m).t,type:m.type,bg:m.bg,scheme:m.scheme||'',sun:m.sun||'',pal:m.pal||[],status:m.status,done:m.done||'',upd:m.upd,nodes:JSON.stringify(m.nodes.map(n=>{const c=Object.assign({},n);delete c.img;delete c.iu;delete c.il;return c})),ts:firebase.firestore.FieldValue.serverTimestamp()});
 const fromDoc=(id,d)=>{const m={id,lid:d.lid,title:d.title,type:d.type||'topic',bg:d.bg||'auto',status:d.status||'open',done:d.done||'',upd:d.upd||today(),nodes:[]};try{m.nodes=JSON.parse(d.nodes||'[]')}catch(e){}if(d.pal&&d.pal.length){m.pal=d.pal;m.sun=d.sun;m.scheme=d.scheme}return m};
 const Sync={mode:'local',db:null,q:new Set(),tm:0,un:[],
   async init(){if(!LIVE){setSync('local');return}
     try{const base='https://www.gstatic.com/firebasejs/10.12.2/';for(const f of['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])await loadScript(base+f);
       firebase.initializeApp(CFG.firebase);const au=firebase.auth();const u0=await new Promise(r=>{const un=au.onAuthStateChanged(u=>{un();r(u)})});try{await au.getRedirectResult()}catch(e){}if(!au.currentUser&&!u0)await au.signInAnonymously();this.db=firebase.firestore();try{await this.db.enablePersistence({synchronizeTabs:true})}catch(e){}
       this.mode='live';setSync(navigator.onLine?'live':'off');const me=S.learners.find(l=>l.id===S.me);
-      if(me&&me.name&&/^d/.test(me.id)&&me.id.length>12&&!S.lsent){this.putLearner(me);S.lsent=1;save()} /* the learner record is created once; only the trainer may change it afterwards */S.maps.filter(m=>m.lid===S.me).forEach(m=>this.put(m));this.listen();this.getImages()}
+      if(me&&me.name&&/^d/.test(me.id)&&me.id.length>12&&!S.lsent){try{await this.db.collection('learners').doc(me.id).set({name:me.name},{merge:true})}catch(e){}S.lsent=1;save()} /* the learner record is created once; only the trainer may change it afterwards */
+      await this.claim();S.maps.filter(m=>m.lid===S.me).forEach(m=>this.put(m));this.listen();this.getImages()}
     catch(e){setSync('err',e)}},
+  /* joining a learner's space: learners/{code}/members/{this device}. Anyone holding the learner link can join; the rules check membership for every map */
+  async claim(){if(!S.me)return;const u=firebase.auth().currentUser.uid,key=S.me+'|'+u;if(S.claimed===key)return;try{await this.db.collection('learners').doc(S.me).collection('members').doc(u).set({at:firebase.firestore.FieldValue.serverTimestamp()});S.claimed=key;save()}catch(e){setSync('err',e)}},
   listen(){if(this.mode!=='live')return;this.un.forEach(f=>f());this.un=[];const db=this.db;
     const onMaps=snap=>{let ch=false;snap.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites)return;const id=c.doc.id,i=S.maps.findIndex(m=>m.id===id);
         if(c.type==='removed'){if(i>=0){S.maps.splice(i,1);ch=true}return}
-        if(i>=0&&cur===id&&!ro&&!fromTrainer)return; /* never overwrite the map the learner is editing */
-        const m=fromDoc(id,c.doc.data()),old=i>=0?S.maps[i]:null;if(old)m.nodes.forEach(n=>{const o=n.iid&&old.nodes.find(k=>k.iid===n.iid);if(o&&o.img){n.img=o.img;n.iu=o.iu}});if(i>=0)S.maps[i]=m;else S.maps.push(m);ch=true});if(ch){save();refresh();Sync.getImages()}};
+        if(i>=0&&cur===id&&!ro)return; /* never overwrite the map the learner is editing */
+        const m=fromDoc(id,c.doc.data()),old=i>=0?S.maps[i]:null;if(old)m.nodes.forEach(n=>{const o=n.iid&&old.nodes.find(k=>k.iid===n.iid);if(o&&o.img){n.img=o.img;n.iu=o.iu;n.il=o.il}});if(i>=0)S.maps[i]=m;else S.maps.push(m);ch=true});if(ch){save();refresh();Sync.getImages()}};
     const onL=docs=>{docs.forEach(d=>{const x=d.data()||{},l=S.learners.find(k=>k.id===d.id),f=okUrl(x.folder)?x.folder:'';if(l){if(x.name)l.name=x.name;l.folder=f}else S.learners.push({id:d.id,name:x.name||'',folder:f})});save();refresh()};
     const err=e=>setSync('err',e);
     if(zone==='trainer'&&isTrainer()){this.un.push(db.collection('maps').onSnapshot(onMaps,err),db.collection('learners').onSnapshot(q=>onL(q.docs),err))}
-    else if(S.me){this.un.push(db.collection('maps').where('owner','==',firebase.auth().currentUser.uid).onSnapshot(onMaps,err),db.collection('learners').doc(S.me).onSnapshot(d=>{if(d.exists)onL([d])},err))}},
-  putImages(m){const uid0=firebase.auth().currentUser.uid;m.nodes.forEach(n=>{if(n.img&&!n.iid){n.iid=uid()+uid();n.iu=0}if(n.img&&n.iid&&!n.iu&&!pvBusy.has('i'+n.iid)){pvBusy.add('i'+n.iid);this.db.collection('images').doc(n.iid).set({owner:uid0,data:n.img}).then(()=>{n.iu=1;save()}).catch(e=>setSync('err',e)).finally(()=>pvBusy.delete('i'+n.iid))}})},
+    else if(S.me){this.un.push(db.collection('maps').where('lid','==',S.me).onSnapshot(onMaps,err),db.collection('learners').doc(S.me).onSnapshot(d=>{if(d.exists)onL([d])},err))}},
+  putImages(m){const uid0=firebase.auth().currentUser.uid;m.nodes.forEach(n=>{if(n.img&&!n.iid){n.iid=uid()+uid();n.iu=0}if(n.img&&n.iid&&(!n.iu||n.il!==m.lid)&&!pvBusy.has('i'+n.iid)){pvBusy.add('i'+n.iid);this.db.collection('images').doc(n.iid).set({owner:uid0,lid:m.lid,data:n.img}).then(()=>{n.iu=1;n.il=m.lid;save()}).catch(e=>setSync('err',e)).finally(()=>pvBusy.delete('i'+n.iid))}})},
   getImages(){if(this.mode!=='live')return;S.maps.forEach(m=>m.nodes.forEach(n=>{if(n.iid&&!n.img&&!pvBusy.has('g'+n.iid)){pvBusy.add('g'+n.iid);this.db.collection('images').doc(n.iid).get().then(d=>{const x=d.exists&&d.data();if(x&&typeof x.data==='string'&&x.data.startsWith('data:image/')){n.img=x.data;n.iu=1;save();refresh()}}).catch(()=>{}).finally(()=>pvBusy.delete('g'+n.iid))}}))},
   put(m){if(this.mode!=='live'||!m)return;this.q.add(m.id);clearTimeout(this.tm);this.tm=setTimeout(()=>this.flush(),700)},
   flush(){[...this.q].forEach(id=>{const m=S.maps.find(x=>x.id===id);if(m)this.putImages(m);if(m)this.db.collection('maps').doc(id).set(toDoc(m)).then(()=>{if(syncState!=='off')setSync('live')}).catch(e=>setSync('err',e))});this.q.clear()},
@@ -640,8 +643,8 @@ function openTrainer(){zone='trainer';const lock=LIVE&&!isTrainer();$('#pinBox')
   $('#gWho').classList.toggle('hide',!LIVE||lock);if(!lock&&LIVE)$('#gMail').textContent=firebase.auth().currentUser.email;if(!lock){renderTrainer();Sync.listen()}show('trainer')}
 $('#gIn').onclick=async()=>{if(APP){OrbitApp.openUrl(location.origin+location.pathname);$('#pinErr').textContent=t('g.app');return}if(Sync.mode!=='live'){$('#pinErr').textContent=syncState==='err'?t('sync.err')+(syncErr?' ('+syncErr+')':''):t('g.wait');return}const au=firebase.auth(),pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({login_hint:CFG.trainerEmail});
   try{await au.signInWithPopup(pv)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){try{await au.signInWithRedirect(pv);return}catch(x){}}if(!(e&&e.code==='auth/popup-closed-by-user'))$('#pinErr').textContent=t('g.fail')+(e&&e.code?' ('+e.code+')':'');return}
-  if(!isTrainer()){await au.signOut();await au.signInAnonymously();$('#pinErr').textContent=t('g.wrong');return}openTrainer()};
-$('#gOut').onclick=async()=>{const au=firebase.auth();await au.signOut();await au.signInAnonymously();zone='learner';renderHome();show('home');Sync.listen()};
+  if(!isTrainer()){await au.signOut();await au.signInAnonymously();await Sync.claim();$('#pinErr').textContent=t('g.wrong');return}await Sync.claim();openTrainer()};
+$('#gOut').onclick=async()=>{const au=firebase.auth();await au.signOut();await au.signInAnonymously();await Sync.claim();zone='learner';renderHome();show('home');Sync.listen()};
 $('#addL').onsubmit=e=>{e.preventDefault();const name=$('#addLName').value.trim();if(!name)return;const l={id:uid()+uid(),name};S.learners.push(l);save();Sync.putLearner(l);tSel=l.id;$('#addLName').value='';renderTrainer();toast(t('t.added',{n:name}))};
 $('#fForm').onsubmit=e=>{e.preventDefault();const l=S.learners.find(x=>x.id===tSel);if(!l)return;const v=normUrl($('#fIn').value);if(v&&!okUrl(v)){toast(t('t.folderBad'));return}l.folder=v;save();Sync.putFolder(l);renderTrainer();if(v)toast(t('t.folderSaved',{n:l.name.split(' ')[0]}))};
 const linkFor=id=>location.origin+location.pathname+'#l-'+id;
@@ -675,7 +678,7 @@ $('#zL').onclick=()=>{zone='learner';renderHome();show('home');Sync.listen()};
 $('#zT').onclick=openTrainer;
 $('#back').onclick=()=>{if(fromTrainer)openTrainer();else{zone='learner';renderHome();show('home')}};
 const listGo=(el,fn)=>{el.addEventListener('click',e=>{if(e.target.closest('[data-copy],[data-del]'))return;const li=e.target.closest('li[data-m],li[data-l]');if(li)fn(li)});el.addEventListener('keydown',e=>{if(e.key==='Enter'){const li=e.target.closest('li[data-m],li[data-l]');if(li)fn(li)}})};
-listGo($('#myMaps'),li=>openMap(li.dataset.m));listGo($('#lrnMaps'),li=>openMap(li.dataset.m,true));listGo($('#lrnList'),li=>{tSel=li.dataset.l;renderTrainer()});
+listGo($('#myMaps'),li=>openMap(li.dataset.m));listGo($('#lrnMaps'),li=>openMap(li.dataset.m));listGo($('#lrnList'),li=>{tSel=li.dataset.l;renderTrainer()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(cur&&!$('#mapv').classList.contains('hide'))renderMap()});
 new MutationObserver(()=>{if(cur&&!$('#mapv').classList.contains('hide'))renderMap()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
