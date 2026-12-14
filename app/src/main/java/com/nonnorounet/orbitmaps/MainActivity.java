@@ -41,8 +41,8 @@ import java.io.OutputStream;
  */
 public class MainActivity extends Activity {
 
-    static final String SITE = "https://nonnorounet.github.io/Orbit-Maps/";
-    static final String HOST = "nonnorounet.github.io";
+    static final String SITE = "https://connorstickler.github.io/Orbit-Maps/";
+    static final String HOST = "connorstickler.github.io";
     static final String PATH = "/Orbit-Maps";
     private static final int PICK = 41;
 

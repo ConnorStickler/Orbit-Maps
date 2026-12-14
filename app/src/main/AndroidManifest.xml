@@ -19,12 +19,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Learner links (https://nonnorounet.github.io/Orbit-Maps/#l-…) can open the app -->
+            <!-- Learner links (https://connorstickler.github.io/Orbit-Maps/#l-…) can open the app -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="nonnorounet.github.io" android:pathPrefix="/Orbit-Maps" />
+                <data android:scheme="https" android:host="connorstickler.github.io" android:pathPrefix="/Orbit-Maps" />
             </intent-filter>
         </activity>
         <provider

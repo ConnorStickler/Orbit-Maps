@@ -5,8 +5,8 @@ const { app, BrowserWindow, ipcMain, dialog, nativeTheme, shell } = require('ele
 const path = require('path');
 const fs = require('fs');
 
-const SITE = 'https://nonnorounet.github.io/Orbit-Maps/';
-const ours = url => url.startsWith(SITE) || url.startsWith('https://nonnorounet.github.io/Orbit-Maps');
+const SITE = 'https://connorstickler.github.io/Orbit-Maps/';
+const ours = url => url.startsWith(SITE) || url.startsWith('https://connorstickler.github.io/Orbit-Maps');
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 const readSettings = () => { try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { return {}; } };
