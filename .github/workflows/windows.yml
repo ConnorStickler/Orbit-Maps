@@ -1,0 +1,44 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-audit --no-fund
+      - run: npm pkg set version=1.0.${{ github.run_number }}
+      - name: Build installer and portable EXE
+        run: npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrbitMaps-windows
+          path: windows/dist/*.exe
+          retention-days: 3
+      - name: Publish "windows-latest" release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-latest --yes --cleanup-tag || true
+          gh release create windows-latest dist/Orbit-Maps-Setup.exe dist/Orbit-Maps-Portable.exe \
+            --title "Orbit Maps for Windows (build ${{ github.run_number }})" \
+            --notes "Orbit-Maps-Setup.exe installs Orbit Maps with a desktop shortcut. Orbit-Maps-Portable.exe runs without installing. The app shows the live site, so it updates itself; reinstall only when this release changes."

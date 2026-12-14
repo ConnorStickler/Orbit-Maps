@@ -1,0 +1,39 @@
+{
+  "name": "orbit-maps",
+  "productName": "Orbit Maps",
+  "version": "1.0.0",
+  "description": "Mind maps for English learners, with live sync to the trainer",
+  "main": "main.js",
+  "author": "Nonnorounet",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.nonnorounet.orbitmaps",
+    "productName": "Orbit Maps",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "offline.html", "build/icon.png"],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Orbit Maps",
+      "artifactName": "Orbit-Maps-Setup.${ext}"
+    },
+    "portable": { "artifactName": "Orbit-Maps-Portable.${ext}" }
+  }
+}
