@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
                 root.addView(view, new FrameLayout.LayoutParams(-1, -1));
                 web.setVisibility(View.GONE);
                 root.setPadding(0, 0, 0, 0);
-                setImmersive(true);
+                immersive(true);
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
             }
 
@@ -178,14 +178,14 @@ public class MainActivity extends Activity {
         root.removeView(fullView);
         fullView = null;
         web.setVisibility(View.VISIBLE);
-        setImmersive(false);
+        immersive(false);
         setRequestedOrientation(oldOrientation);
         root.requestApplyInsets();
         if (fullCb != null) { fullCb.onCustomViewHidden(); fullCb = null; }
     }
 
     @SuppressWarnings("deprecation")
-    private void setImmersive(boolean on) {
+    private void immersive(boolean on) {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c == null) return;
