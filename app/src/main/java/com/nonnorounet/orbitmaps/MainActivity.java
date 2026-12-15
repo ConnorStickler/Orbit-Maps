@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
@@ -50,6 +51,9 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private boolean night;
     private ValueCallback<Uri[]> picker;
+    private View fullView;
+    private WebChromeClient.CustomViewCallback fullCb;
+    private int oldOrientation;
 
     private boolean isNight() {
         return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
@@ -116,6 +120,24 @@ public class MainActivity extends Activity {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            /* Fullscreen for YouTube / Drive / video players: the player's view covers the app, landscape allowed. */
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback cb) {
+                if (fullView != null) { cb.onCustomViewHidden(); return; }
+                fullView = view;
+                fullCb = cb;
+                oldOrientation = getRequestedOrientation();
+                view.setBackgroundColor(Color.BLACK);
+                root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+                web.setVisibility(View.GONE);
+                root.setPadding(0, 0, 0, 0);
+                setImmersive(true);
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+            }
+
+            @Override
+            public void onHideCustomView() { exitFullscreen(); }
+
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (picker != null) picker.onReceiveValue(null);
@@ -143,12 +165,41 @@ public class MainActivity extends Activity {
                 t = in.getSystemWindowInsetTop(); b = in.getSystemWindowInsetBottom();
                 l = in.getSystemWindowInsetLeft(); r = in.getSystemWindowInsetRight();
             }
-            v.setPadding(l, t, r, b);
+            if (fullView == null) v.setPadding(l, t, r, b); else v.setPadding(0, 0, 0, 0);
             return in;
         });
 
         if (state != null) web.restoreState(state);
         else web.loadUrl(startUrl(getIntent()));
+    }
+
+    private void exitFullscreen() {
+        if (fullView == null) return;
+        root.removeView(fullView);
+        fullView = null;
+        web.setVisibility(View.VISIBLE);
+        setImmersive(false);
+        setRequestedOrientation(oldOrientation);
+        root.requestApplyInsets();
+        if (fullCb != null) { fullCb.onCustomViewHidden(); fullCb = null; }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void setImmersive(boolean on) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            if (on) {
+                c.hide(WindowInsets.Type.systemBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            } else c.show(WindowInsets.Type.systemBars());
+        } else {
+            View d = getWindow().getDecorView();
+            if (on) d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            else applyBars();
+        }
     }
 
     @Override
@@ -245,7 +296,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(bg());
         applyBars();
         // Theme switched: reload so the page follows it (maps are kept on the device and in the cloud).
-        if (isNight() != night) { night = isNight(); web.reload(); }
+        if (isNight() != night && fullView == null) { night = isNight(); web.reload(); }
     }
 
     @Override
@@ -257,6 +308,7 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (fullView != null) { exitFullscreen(); return; }
         web.evaluateJavascript("window.omBack?String(window.omBack()):'false'", v -> {
             if (!"\"true\"".equals(v)) MainActivity.super.onBackPressed();
         });
