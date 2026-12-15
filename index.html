@@ -170,6 +170,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .xchips select{min-height:30px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;padding:0 4px}
 .stage.linking{cursor:crosshair}.stage.linking .nd{cursor:crosshair}
 .xchips{display:flex;flex-wrap:wrap;gap:6px}.xchips span{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:14px;background:var(--soft);font-size:14px;font-weight:700}.xchips button{width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.xchips button:hover{color:var(--gold)}.xchips svg{width:16px;height:16px}
+.lf .lk{position:relative;overflow:hidden}.lf .lk .fv{position:absolute;inset:0;width:100%;height:100%;padding:4px;border-radius:50%;background:#fff;object-fit:contain}
 .lf .dot{width:10px;height:10px;border-radius:50%;background:rgb(var(--c));flex:none}
 .lf .th{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;margin-left:-6px;border:2px solid rgb(var(--c))}
 .lf .lk{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:rgb(var(--d));color:#fff;margin-left:-4px}
@@ -433,7 +434,7 @@ function renderMap(){const m=map(),r=rootOf(m),done=m.status==='done';
   $('#doneBtn').classList.toggle('hide',done);$('#fcBtn').classList.toggle('hide',!done);$('#pdfBtn').classList.remove('hide');$('#reopen').classList.toggle('hide',!done);$('#undo').classList.toggle('hide',ro);$('#bgBtn').classList.toggle('hide',false);
   const band=$('#doneBand');band.classList.toggle('hide',!done);band.textContent=done?t('band.done',{d:fmt(m.done)}):t('band.ro');
   $('#hint').classList.toggle('hide',ro);
-  renderNodes();renderLinks();renderSel()}
+  renderNodes();renderLinks();renderSel();queuePreviews()}
 function nodeHTML(m,n){const c=col(m,n),d=deep(c),s=n.id===sel?' sel':'';
   if(n.p===null)return `<div class="nd root${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px"><div class="sun">${n.img?`<img src="${esc(n.img)}" alt="">`:esc(n.t)}</div>${n.img?`<span class="lab">${esc(n.t)}</span>`:''}</div>`;
   const dp=depth(m,n);
@@ -441,7 +442,7 @@ function nodeHTML(m,n){const c=col(m,n),d=deep(c),s=n.id===sel?' sel':'';
   if(n.k==='image'&&n.img)return `<div class="nd im${s}${big.has(n.id)?' big':''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;--c:${c};--d:${d}"><img src="${esc(n.img)}" alt="${esc(n.t)}" draggable="false"><span class="lab${n.n?' hasnote':''}">${esc(n.t)}</span></div>`;
   if(n.k==='doc')return `<div class="nd dc${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;--c:${c};--d:${d}"><div class="dcb"><div class="dtt"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>${esc(n.t)}</div><div class="md f-${n.font||'sans'}">${mdHTML((n.md||'').slice(0,900))}</div></div></div>`;
   if(n.k==='media'){const md=mediaOf(n.u),aud=n.aud||(md&&md.type==='audio');return `<div class="nd mv${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;--c:${c};--d:${d}"><div class="thumb${aud?' aud':''}" style="${md&&md.thumb&&!aud?`background-image:url('${esc(md.thumb)}')`:''}"><span class="play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span>${md?`<span class="src">${esc(md.src)}</span>`:''}</div><span class="lab${n.n?' hasnote':''}">${esc(n.t)}</span></div>`}
-  const lead=n.k==='image'&&n.img?`<img class="th" src="${esc(n.img)}" alt="">`:n.k==='link'?(n.pv&&n.pv.img?`<img class="th" src="${esc(n.pv.img)}" alt="" onerror="this.remove()">`:`<span class="lk">${ic('link')}</span>`):n.k==='image'?`<span class="lk"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span>`:'<span class="dot"></span>';
+  const lead=n.k==='image'&&n.img?`<img class="th" src="${esc(n.img)}" alt="">`:n.k==='link'?(linkPic(n)?`<img class="th" src="${esc(linkPic(n))}" alt="" onerror="this.outerHTML=this.dataset.f" data-f="${esc(favHTML(n))}">`:favHTML(n)):n.k==='image'?`<span class="lk"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span>`:'<span class="dot"></span>';
   return `<div class="nd lf${s}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;--c:${c};--d:${d}"><span class="lab${n.n?' hasnote':''}">${lead}<span>${esc(n.t)}</span></span></div>`}
 function renderNodes(){const m=map();$('#nodes').innerHTML=m.nodes.map(n=>nodeHTML(m,n)).join('');document.querySelectorAll('.nd.im img').forEach(i=>{const f=()=>i.parentNode.style.setProperty('--nw',i.naturalWidth+'px');if(i.complete)f();else i.onload=f})}
 function renderLinks(){const m=map(),r=rootOf(m);let far=0;m.nodes.forEach(n=>{far=Math.max(far,Math.hypot(n.x-r.x,n.y-r.y))});
@@ -552,7 +553,7 @@ const plainOf=src=>String(src||'').replace(/```/g,'').replace(/^#{1,3}\s+/gm,'')
 /* video / audio: YouTube, Google Drive, or a direct media file */
 function mediaOf(u){u=normUrl(u||'');if(!okUrl(u))return null;let m;
   if(m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/i)){const tm=u.match(/[?&]t=(\d+)/);return{type:'yt',id:m[1],embed:`https://www.youtube-nocookie.com/embed/${m[1]}?rel=0${tm?'&start='+tm[1]:''}`,thumb:`https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`,src:'YouTube'}}
-  if(m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?(?:.*&)?id=|uc\?(?:.*&)?id=)([\w-]{20,})/i))return{type:'drive',id:m[1],embed:`https://drive.google.com/file/d/${m[1]}/preview`,src:'Google Drive'};
+  if(m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?(?:.*&)?id=|uc\?(?:.*&)?id=)([\w-]{20,})/i))return{type:'drive',id:m[1],embed:`https://drive.google.com/file/d/${m[1]}/preview`,thumb:`https://drive.google.com/thumbnail?id=${m[1]}&sz=w640`,src:'Google Drive'};
   if(/\.(mp3|m4a|wav|ogg|oga|aac)(\?|$)/i.test(u))return{type:'audio',url:u,src:hostOf(u)};
   if(/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u))return{type:'video',url:u,src:hostOf(u)};
   return null}
@@ -561,11 +562,18 @@ function playerHTML(n){const md=mediaOf(n.u);if(!md)return'';const aud=n.aud?' a
   if(md.type==='video')return `<video class="player" controls preload="metadata" playsinline src="${esc(md.url)}"></video>`;
   return `<iframe class="player${aud}" src="${esc(md.embed)}" title="${esc(n.t)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
 /* website preview via microlink (free, no key, CORS-enabled); stored on the idea so the trainer and flashcards reuse it */
-function fetchPreview(n,persist,done){const u=linkOf(n);if(!u||pvBusy.has(n.id)||(n.pv&&n.pv.u===u))return;pvBusy.add(n.id);
+const linkPic=n=>{const u=linkOf(n);if(!u)return'';if(n.pv&&n.pv.u===u&&n.pv.img)return n.pv.img;const md=mediaOf(u);return md&&md.thumb||''};
+const favHTML=n=>{const u=linkOf(n),f=u?(n.pv&&n.pv.u===u&&n.pv.logo)||favOf(u):'';return `<span class="lk">${ic('link')}${f?`<img class="fv" src="${esc(f)}" alt="" onerror="this.remove()">`:''}</span>`};
+/* previews are fetched for every link on the map, one at a time, not only when a bubble is opened */
+const pvTried=new Set();let pvQueueOn=false;
+function queuePreviews(){if(pvQueueOn)return;const m=map();if(!m)return;const n=m.nodes.find(k=>k.k==='link'&&linkOf(k)&&!(k.pv&&k.pv.u===linkOf(k))&&!pvTried.has(k.id+'|'+linkOf(k))&&!mediaOf(linkOf(k)));if(!n)return;
+  pvQueueOn=true;pvTried.add(n.id+'|'+linkOf(n));const id=m.id;
+  fetchPreview(n,!ro,()=>{if(cur===id&&!$('#mapv').classList.contains('hide')){renderNodes();renderLinks()}},()=>{pvQueueOn=false;setTimeout(()=>{if(cur===id)queuePreviews()},700)})}
+function fetchPreview(n,persist,done,always){const u=linkOf(n);if(!u||pvBusy.has(n.id)||(n.pv&&n.pv.u===u)){if(always)always();return}pvBusy.add(n.id);
   fetch('https://api.microlink.io/?url='+encodeURIComponent(u)).then(r=>r.json()).then(j=>{if(!j||j.status!=='success')return;const d=j.data||{},img=d.image&&d.image.url,logo=d.logo&&d.logo.url;
-    n.pv={u,t:String(d.title||'').slice(0,160),d:String(d.description||'').slice(0,300),img:okUrl(img)?img:'',logo:okUrl(logo)?logo:'',site:String(d.publisher||'').slice(0,60)};if(persist)touch();if(done)done()}).catch(()=>{}).finally(()=>pvBusy.delete(n.id))}
+    n.pv={u,t:String(d.title||'').slice(0,160),d:String(d.description||'').slice(0,300),img:okUrl(img)?img:'',logo:okUrl(logo)?logo:'',site:String(d.publisher||'').slice(0,60)};if(persist)touch();if(done)done()}).catch(()=>{}).finally(()=>{pvBusy.delete(n.id);if(always)always()})}
 function previewHTML(n){const u=linkOf(n);if(!u)return'';const p=n.pv&&n.pv.u===u?n.pv:null,host=hostOf(u);
-  return `<a class="lpv" href="${esc(u)}" target="_blank" rel="noopener">${p&&p.img?`<img class="og" src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="bd"><span class="st"><img src="${esc(p&&p.logo||favOf(u))}" alt="" onerror="this.remove()">${esc(p&&p.site||host)}</span><b>${esc(p&&p.t||host)}</b>${p&&p.d?`<span class="ds">${esc(p.d)}</span>`:''}<span class="go">${esc(t('c.open'))} ${ic('ext')}</span></span></a>`}
+  return `<a class="lpv" href="${esc(u)}" target="_blank" rel="noopener">${linkPic(n)?`<img class="og" src="${esc(linkPic(n))}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="bd"><span class="st"><img src="${esc(p&&p.logo||favOf(u))}" alt="" onerror="this.remove()">${esc(p&&p.site||host)}</span><b>${esc(p&&p.t||host)}</b>${p&&p.d?`<span class="ds">${esc(p.d)}</span>`:''}<span class="go">${esc(t('c.open'))} ${ic('ext')}</span></span></a>`}
 function openCard(id,focus){const m=map(),n=byId(id);if(!n)return;cardOpen=true;const card=$('#card'),c=col(m,n),b=branchOf(m,n),isRoot=n.p===null,dp=depth(m,n);
   card.style.setProperty('--c',c);const catName=isRoot?tType(m.type):b?b.t:'';
   let h=`<div class="ch"><span class="cat"><i></i>${esc(isRoot?catName+' · '+t('centre'):dp===1?t('branch'):catName)}</span><button class="b ic q" id="cX" aria-label="${esc(t('c.close'))}">${ic('x')}</button></div><div class="cb">`;
@@ -626,7 +634,7 @@ function openPeek(id){const m=map(),n=byId(id);if(!peekable(n))return;peekId=id;
   else if(n.k==='media'){const md=mediaOf(n.u);h+=(md?playerHTML(n):'')+`<div class="pb"><span class="st">${esc(md?md.src:'')}${b?' · '+esc(b.t):''}</span><h2>${esc(n.t)}</h2>`+(md?'':`<p class="ds">${esc(t('c.mediaBad'))}</p>`)}
   else if(n.k==='image'){h+=`<img class="hero ct" src="${esc(n.img)}" alt="${esc(n.t)}"><div class="pb"><span class="st">${esc(b?b.t:'')}</span><h2>${esc(n.t)}</h2>`}
   else{const u=linkOf(n),p=n.pv&&n.pv.u===u?n.pv:null,host=hostOf(u);
-    h+=(p&&p.img?`<img class="hero" src="${esc(p.img)}" alt="" onerror="this.remove()">`:'')+`<div class="pb"><span class="st"><img src="${esc(p&&p.logo||favOf(u))}" alt="" onerror="this.remove()">${esc(p&&p.site||host)}${b?' · '+esc(b.t):''}</span><h2>${esc(p&&p.t||n.t)}</h2>`+(p&&p.d?`<p class="ds">${esc(p.d)}</p>`:'')}
+    h+=(linkPic(n)?`<img class="hero" src="${esc(linkPic(n))}" alt="" onerror="this.remove()">`:'')+`<div class="pb"><span class="st"><img src="${esc(p&&p.logo||favOf(u))}" alt="" onerror="this.remove()">${esc(p&&p.site||host)}${b?' · '+esc(b.t):''}</span><h2>${esc(p&&p.t||n.t)}</h2>`+(p&&p.d?`<p class="ds">${esc(p.d)}</p>`:'')}
   if(n.n)h+=`<p class="nt">${esc(n.n)}</p>`;
   h+=`<div class="ac">${n.k==='link'&&linkOf(n)?`<a class="b p" href="${esc(linkOf(n))}" target="_blank" rel="noopener">${esc(t('c.open'))} ${ic('ext')}</a>`:''}${ro?'':`<button class="b" id="pkE">${esc(t('pk.edit'))}</button>`}</div></div>`;
   pk.innerHTML=h;$('#peek').classList.remove('hide');pk.focus();
