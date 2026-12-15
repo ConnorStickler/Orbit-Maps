@@ -261,21 +261,22 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <aside class="card off" id="card" data-ia="card"></aside>
 <style>
 .peek{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.pk{position:relative;width:min(500px,100%);max-height:calc(100dvh - 40px);overflow:auto;border-radius:26px;background:var(--surface);box-shadow:0 40px 80px -30px var(--shadow);animation:pkin .45s cubic-bezier(.2,.8,.2,1)}
+.pkw{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:min(500px,100%);max-height:100%}.pkw.wide{width:min(720px,100%)}
+.pk{position:relative;width:100%;max-height:calc(100dvh - 100px);overflow:auto;border-radius:26px;background:var(--surface);box-shadow:0 40px 80px -30px var(--shadow);animation:pkin .45s cubic-bezier(.2,.8,.2,1)}
 @keyframes pkin{from{opacity:0;transform:scale(.9) translateY(14px)}}
 .pk .hero{display:block;width:100%;max-height:min(46dvh,320px);object-fit:cover;background:var(--soft)}
 .pk .hero.ct{object-fit:contain}
 .pk .pb{display:grid;gap:10px;padding:18px 22px 22px}
-.pk .st{padding-right:46px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.pk .st img{width:18px;height:18px;border-radius:4px}
+.pk .st{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.pk .st img{width:18px;height:18px;border-radius:4px}
 .pk h2{font-size:clamp(22px,5vw,28px)}
 .pk .ds{margin:0;color:var(--muted);line-height:1.55}
 .pk .nt{margin:0;padding:12px 14px;border-radius:14px;background:var(--soft);white-space:pre-wrap}
 .pk .ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
-.pk.wide{width:min(720px,100%)}.pk .player{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}.pk .player.aud{aspect-ratio:auto;height:120px;background:var(--soft)}.pk audio.player,.pk video.player{background:#000}.pk audio.player{height:54px;aspect-ratio:auto;background:none;margin:18px 22px 0;width:calc(100% - 44px)}
+.pk .player{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}.pk .player.aud{aspect-ratio:auto;height:120px;background:var(--soft)}.pk audio.player,.pk video.player{background:#000}.pk audio.player{height:54px;aspect-ratio:auto;background:none;margin:18px 22px 0;width:calc(100% - 44px)}
 .pk .md{font-size:17px}
-.pk .x{position:absolute;top:10px;right:10px;z-index:2;background:var(--surface);box-shadow:0 6px 16px -8px var(--shadow)}
+.pkw .x{flex:none;background:var(--surface);box-shadow:0 6px 16px -8px var(--shadow)}
 </style>
-<div class="peek hide" id="peek"><div class="pk" id="pk" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div class="peek hide" id="peek"><div class="pkw" id="pkw"><button class="b ic x" id="pkX" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="pk" id="pk" role="dialog" aria-modal="true" tabindex="-1"></div></div></div>
 
 <style>
 .fc{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -589,8 +590,8 @@ function closeCard(){document.body.classList.remove('carded');cardOpen=false;$('
 const peekable=n=>n&&n.p!==null&&(n.k==='link'||n.k==='doc'||n.k==='media');
 let peekId=null;
 function openPeek(id){const m=map(),n=byId(id);if(!peekable(n))return;peekId=id;closeCard();const c=col(m,n),b=branchOf(m,n),pk=$('#pk');pk.style.setProperty('--c',c);
-  let h=`<button class="b ic x" id="pkX" aria-label="${esc(t('pk.close'))}">${ic('x')}</button>`;
-  pk.classList.toggle('wide',n.k==='doc'||n.k==='media');
+  let h='';$('#pkX').setAttribute('aria-label',t('pk.close'));
+  $('#pkw').classList.toggle('wide',n.k==='doc'||n.k==='media');
   if(n.k==='doc'){h+=`<div class="pb"><span class="st">${esc(b?b.t:'')}</span><h2>${esc(n.t)}</h2><div class="md f-${n.font||'sans'} z-${n.fs||'l'}">${mdHTML(n.md||'')}</div>`}
   else if(n.k==='media'){const md=mediaOf(n.u);h+=(md?playerHTML(n):'')+`<div class="pb"><span class="st">${esc(md?md.src:'')}${b?' · '+esc(b.t):''}</span><h2>${esc(n.t)}</h2>`+(md?'':`<p class="ds">${esc(t('c.mediaBad'))}</p>`)}
   else if(n.k==='image'){h+=`<img class="hero ct" src="${esc(n.img)}" alt="${esc(n.t)}"><div class="pb"><span class="st">${esc(b?b.t:'')}</span><h2>${esc(n.t)}</h2>`}
@@ -602,7 +603,7 @@ function openPeek(id){const m=map(),n=byId(id);if(!peekable(n))return;peekId=id;
   $('#pkX').onclick=closePeek;const e=$('#pkE');if(e)e.onclick=()=>{closePeek();openCard(id)};
   if(n.k==='link'&&linkOf(n)&&!(n.pv&&n.pv.u===linkOf(n)))fetchPreview(n,!ro,()=>{renderNodes();renderLinks();if(peekId===id)openPeek(id)})}
 function closePeek(){peekId=null;$('#peek').classList.add('hide');$('#pk').innerHTML=''}
-$('#peek').addEventListener('click',e=>{if(e.target.id==='peek')closePeek()});
+$('#peek').addEventListener('click',e=>{if(e.target.id==='peek'||e.target.id==='pkw')closePeek()});
 $('#peek').addEventListener('keydown',e=>{if(e.key==='Escape')closePeek()});
 
 /* background */
